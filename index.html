@@ -1,0 +1,795 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>루미큐브</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="루미큐브">
+<meta name="theme-color" content="#1F4A3A">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+:root{
+  --felt:#2B6A52; --felt-deep:#1F4A3A; --felt-line:rgba(255,255,255,.12);
+  --wood:#8B5A3C; --wood-deep:#6B4229; --wood-light:#A6704E;
+  --paper:#F6EFE2; --surface:#FFFFFF; --ink:#1E2320; --muted:#5C655F; --line:#D9D2C3;
+  --accent:#2B6A52; --accent-ink:#fff; --accent-soft:#DDEEE5;
+  --danger:#C0392B; --danger-soft:#FBE3DF; --warn:#9A6A12; --warn-soft:#F8EDD2;
+  --tile-bg:#FBF4E4; --tile-bg2:#F1E7D0; --tile-edge:#D8CBAE;
+  --c0:#C8372D; --c1:#1F5FC4; --c2:#23262B; --c3:#E07B14;
+  --tw:38px; --tt:30px;
+  --sans:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","맑은 고딕","Noto Sans KR",system-ui,sans-serif;
+  --shadow:0 8px 24px rgba(0,0,0,.18);
+}
+:root[data-big="1"]{ --tw:44px; --tt:34px; }
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{font-family:var(--sans);color:var(--ink);background:var(--felt-deep);overflow:hidden;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+#app{height:100vh;height:-webkit-fill-available;height:100dvh;padding-top:env(safe-area-inset-top);display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 30%,#347D61 0%,var(--felt) 45%,var(--felt-deep) 100%)}
+button{font-family:inherit;font-size:14px;font-weight:600;border:0;border-radius:10px;padding:9px 12px;cursor:pointer;color:var(--ink);background:var(--paper)}
+button:disabled{opacity:.45;cursor:default}
+.btn-accent{background:#F2B134;color:#2B2208}
+.btn-ghost{background:rgba(255,255,255,.14);color:#fff}
+.btn-danger{background:var(--danger);color:#fff}
+.btn-primary{background:var(--accent);color:#fff}
+
+/* 상단 */
+#top{display:flex;align-items:center;gap:8px;padding:8px 12px 6px;color:#fff}
+#top .title{font-weight:800;font-size:17px;letter-spacing:.5px}
+#top .pool{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;background:rgba(0,0,0,.22);padding:5px 10px;border-radius:999px}
+#top .pool .mini{width:12px;height:16px;border-radius:3px;background:var(--tile-bg);display:inline-block}
+#top .icon{background:rgba(255,255,255,.14);color:#fff;padding:6px 9px;border-radius:9px;font-size:16px;line-height:1}
+#timer{font-variant-numeric:tabular-nums;font-weight:700;background:rgba(0,0,0,.22);padding:5px 10px;border-radius:999px;font-size:13px}
+#timer.hot{background:var(--danger)}
+
+/* 상대 */
+#opps{display:flex;gap:8px;padding:0 12px 8px;overflow-x:auto;scrollbar-width:none}
+#opps::-webkit-scrollbar{display:none}
+.opp{flex:1 0 0;min-width:96px;background:rgba(0,0,0,.2);border:2px solid transparent;border-radius:14px;padding:7px 10px;color:#fff;display:flex;flex-direction:column;gap:2px}
+.opp.turn{border-color:#F2B134;background:rgba(242,177,52,.18)}
+.opp .nm{display:flex;align-items:center;gap:6px;font-weight:700;font-size:14px}
+.opp .nm .em{font-size:18px}
+.opp .cnt{font-size:12px;font-weight:600;opacity:.9}
+.opp .st{font-size:11.5px;font-weight:500;opacity:.9;min-height:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.opp .badge{display:inline-block;font-size:10px;font-weight:700;background:#F2B134;color:#2B2208;border-radius:6px;padding:1px 5px;margin-left:4px;vertical-align:1px}
+
+/* 테이블 */
+#tableWrap{flex:1;min-height:0;position:relative;margin:0 8px;border-radius:16px;background:rgba(0,0,0,.14);border:1px solid var(--felt-line);box-shadow:inset 0 2px 12px rgba(0,0,0,.25)}
+#table{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding:10px;display:flex;flex-wrap:wrap;align-content:flex-start;gap:8px 10px}
+#table .empty{width:100%;text-align:center;color:rgba(255,255,255,.75);font-size:13.5px;font-weight:500;padding:26px 10px;line-height:1.6}
+.set{display:inline-flex;flex-wrap:wrap;align-items:center;gap:3px 2px;padding:5px 6px;border-radius:10px;background:rgba(255,255,255,.07);border:1.5px solid transparent;flex:0 0 auto;max-width:100%}
+.set.bad{border-color:var(--danger);background:rgba(192,57,43,.22)}
+.set.lockedset{}
+.set .add{width:calc(var(--tt) * .8);height:calc(var(--tt) * 1.4);border-radius:6px;border:2px dashed rgba(255,255,255,.7);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:18px;margin-left:3px;cursor:pointer}
+#newSetZone{display:none;width:100%;border:2px dashed rgba(255,255,255,.7);border-radius:12px;padding:10px;text-align:center;color:#fff;font-weight:700;font-size:14px;cursor:pointer}
+#table.selecting #newSetZone{display:block}
+
+/* 타일 */
+.tile{position:relative;width:var(--tt);height:calc(var(--tt) * 1.4);border-radius:6px;background:linear-gradient(180deg,var(--tile-bg),var(--tile-bg2));box-shadow:0 1px 0 var(--tile-edge),0 2px 3px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:calc(var(--tt) * .56);cursor:pointer;flex:0 0 auto;transition:transform .08s}
+.tile.c0{color:var(--c0)} .tile.c1{color:var(--c1)} .tile.c2{color:var(--c2)} .tile.c3{color:var(--c3)}
+.tile.joker::after{content:"";width:62%;height:62%;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><circle cx='20' cy='20' r='18' fill='%23F2B134' stroke='%23B5351D' stroke-width='3'/><circle cx='13.5' cy='16' r='2.6' fill='%23B5351D'/><circle cx='26.5' cy='16' r='2.6' fill='%23B5351D'/><path d='M11 24q9 9 18 0' fill='none' stroke='%23B5351D' stroke-width='3' stroke-linecap='round'/></svg>") center/contain no-repeat}
+.tile.sel{transform:translateY(-6px);box-shadow:0 0 0 2.5px #F2B134,0 6px 10px rgba(0,0,0,.35)}
+.tile.new::before{content:"";position:absolute;inset:-3px;border-radius:8px;border:2px solid #7FE0B0;pointer-events:none}
+#rack .tile{width:var(--tw);height:calc(var(--tw) * 1.4);font-size:calc(var(--tw) * .56)}
+
+/* 랙 */
+#rackWrap{margin:8px 8px 0;background:linear-gradient(180deg,var(--wood-light),var(--wood) 30%,var(--wood-deep));border-radius:16px 16px 0 0;padding:8px 10px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -4px 16px rgba(0,0,0,.3)}
+#rackHead{display:flex;align-items:center;gap:8px;color:#fff;font-size:13px;font-weight:600;margin-bottom:6px}
+#rackHead .me{font-weight:800;font-size:14px}
+#rackHead .turnTag{margin-left:auto;background:#F2B134;color:#2B2208;font-weight:800;font-size:12px;padding:3px 9px;border-radius:999px}
+#rackHead .turnTag.wait{background:rgba(0,0,0,.25);color:#fff}
+#rack{min-height:calc(var(--tw) * 1.4 * 2 + 14px);background:rgba(0,0,0,.22);border-radius:10px;padding:6px;display:flex;flex-wrap:wrap;gap:4px;align-content:flex-start}
+#actions{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px}
+#actions2{display:grid;grid-template-columns:1fr 1.4fr;gap:8px;margin-top:8px}
+#actions button{padding:9px 4px;font-size:12.5px;background:rgba(255,255,255,.92)}
+#actions2 button{padding:12px 8px;font-size:15px;font-weight:800}
+
+/* 토스트 */
+#toast{position:absolute;left:50%;transform:translateX(-50%);bottom:10px;max-width:92%;background:rgba(20,24,22,.92);color:#fff;font-size:13.5px;font-weight:600;line-height:1.5;padding:10px 14px;border-radius:12px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50;text-align:center}
+#toast.show{opacity:1}
+#toast.err{background:rgba(160,40,30,.95)}
+
+/* 모달 */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:100;padding:0}
+.modal.show{display:flex}
+.sheet{background:var(--paper);color:var(--ink);width:100%;max-width:520px;max-height:88dvh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 18px calc(22px + env(safe-area-inset-bottom));-webkit-user-select:text;user-select:text}
+.sheet h2{margin:0 0 12px;font-size:19px}
+.sheet h3{margin:16px 0 8px;font-size:14.5px;color:var(--muted)}
+.sheet p,.sheet li{font-size:14px;line-height:1.65;font-weight:500}
+.sheet ul{padding-left:18px;margin:6px 0}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14.5px;font-weight:600}
+.row:last-child{border-bottom:0}
+.seg{display:inline-flex;background:#EAE3D4;border-radius:10px;padding:3px;gap:2px}
+.seg button{padding:6px 11px;font-size:13px;background:transparent;border-radius:8px;font-weight:600;color:var(--muted)}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+input[type=text]{font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;width:120px;text-align:right;background:#fff;color:var(--ink)}
+.sheet .btns{display:flex;gap:8px;margin-top:16px}
+.sheet .btns button{flex:1;padding:12px;font-size:15px}
+.result{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:#fff;border:1px solid var(--line);margin-bottom:8px;font-weight:600}
+.result .em{font-size:24px}
+.result .sc{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:800}
+.result.win{border-color:#F2B134;background:#FFF6DF}
+.hist{font-size:13px;padding:9px 0;border-bottom:1px solid var(--line);font-weight:500;line-height:1.5}
+.hist b{font-weight:800}
+.note{color:#2c4750;font-weight:500;font-size:13px;line-height:1.6;background:#E7F1F2;border-left:3px solid var(--accent);border-radius:10px;padding:10px 13px;margin:10px 0}
+.kbd{display:inline-block;background:#fff;border:1px solid var(--line);border-radius:6px;padding:0 6px;font-size:12.5px;font-weight:700}
+.demo{display:inline-flex;gap:2px;vertical-align:middle;margin:0 2px}
+.demo .tile{--tt:20px;cursor:default;box-shadow:0 1px 0 var(--tile-edge)}
+
+/* 세로/가로 공통 뼈대 */
+#left{display:flex;flex-direction:column;flex:1;min-height:0;min-width:0}
+#right{flex:0 0 auto;display:flex;flex-direction:column;min-height:0}
+
+/* 가로 화면: 왼쪽 테이블, 오른쪽 랙 */
+@media (orientation: landscape) and (max-height: 620px){
+  #app{flex-direction:row;padding-top:0;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+  #left{flex:1}
+  :root{--tt:32px} :root[data-big="1"]{--tt:36px}
+  #right{flex:0 0 min(380px,42%);padding:8px 8px 8px 0}
+  #top{padding:6px 10px 4px}
+  #top .title{font-size:15px}
+  #opps{padding:0 10px 6px}
+  .opp{min-width:0;padding:4px 9px 5px;border-radius:11px;display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:8px;row-gap:0}
+  .opp .nm{font-size:13px} .opp .nm .em{font-size:16px}
+  .opp .cnt{font-size:12px;white-space:nowrap;text-align:right}
+  .opp .st{font-size:11px;grid-column:1/-1;min-height:0}
+  #tableWrap{margin:0 8px 8px}
+  #table{padding:8px}
+  #rackWrap{margin:0;flex:1;min-height:0;border-radius:16px;display:flex;flex-direction:column;padding:8px 10px 8px}
+  #rackHead{margin-bottom:5px}
+  #rack{flex:1;min-height:0;overflow:auto;align-content:flex-start}
+  #actions{margin-top:6px} #actions2{margin-top:6px}
+  #actions button{padding:8px 2px;font-size:12px}
+  #actions2 button{padding:10px 8px;font-size:14px}
+  #toast{bottom:8px}
+  .sheet{max-height:94dvh;border-radius:20px;margin-bottom:0}
+  .modal{align-items:center}
+}
+</style>
+</head>
+<body>
+<div id="app">
+ <div id="left">
+  <div id="top">
+    <div class="title">🀄 루미큐브</div>
+    <div id="timer" hidden>1:00</div>
+    <div class="pool" id="pool"><span class="mini"></span><span id="poolN">0</span></div>
+    <button class="icon" id="btnHelp" title="도움말">?</button>
+    <button class="icon" id="btnStats" title="기록">📊</button>
+    <button class="icon" id="btnSettings" title="설정">⚙️</button>
+  </div>
+  <div id="opps"></div>
+  <div id="tableWrap"><div id="table"></div><div id="toast"></div></div>
+ </div>
+ <div id="right">
+  <div id="rackWrap">
+    <div id="rackHead"><span class="me" id="meName">나</span><span id="meCnt"></span><span id="meMeld"></span><span class="turnTag" id="turnTag">내 차례</span></div>
+    <div id="rack"></div>
+    <div id="actions">
+      <button id="btnSort">정렬</button>
+      <button id="btnToRack">랙으로</button>
+      <button id="btnNewSet">새 조합</button>
+      <button id="btnUndo">되돌리기</button>
+      <button id="btnReset">처음으로</button>
+    </div>
+    <div id="actions2">
+      <button id="btnDraw" class="btn-ghost">타일 뽑기</button>
+      <button id="btnEnd" class="btn-accent">턴 끝내기</button>
+    </div>
+  </div>
+ </div>
+</div>
+
+<!-- 설정 -->
+<div class="modal" id="mSettings"><div class="sheet">
+  <h2>설정</h2>
+  <div class="row"><span>내 이름</span><input type="text" id="setName" maxlength="8"></div>
+  <div class="row"><span>컴퓨터 수</span><div class="seg" id="setBots"><button data-v="1">1명</button><button data-v="2">2명</button><button data-v="3">3명</button></div></div>
+  <div class="row"><span>난이도</span><div class="seg" id="setDiff"><button data-v="easy">쉬움</button><button data-v="normal">보통</button><button data-v="hard">어려움</button></div></div>
+  <div class="row"><span>턴 제한 시간</span><div class="seg" id="setTimer"><button data-v="0">없음</button><button data-v="60">1분</button><button data-v="120">2분</button></div></div>
+  <div class="row"><span>큰 타일</span><div class="seg" id="setBig"><button data-v="0">기본</button><button data-v="1">크게</button></div></div>
+  <p class="note">컴퓨터 수·난이도는 <b>새 게임</b>을 시작할 때 적용돼요. 이름·시간·타일 크기는 바로 바뀌어요.<br>쉬움: 자기 타일로 조합을 만들고 기존 조합에 붙이기만 해요 · 보통: 조커 회수, 조합에서 한 장 빌리기, 긴 런 쪼개기까지 · 어려움: 테이블 조합을 통째로 풀어서 다시 섞기까지 해요.</p>
+  <div class="btns"><button class="btn-primary" id="btnNewGame">새 게임 시작</button><button id="btnCloseSettings">닫기</button></div>
+</div></div>
+
+<!-- 기록 -->
+<div class="modal" id="mStats"><div class="sheet">
+  <h2>기록</h2>
+  <div id="statsBody"></div>
+  <div class="btns"><button class="btn-danger" id="btnClearHist">기록 지우기</button><button id="btnCloseStats">닫기</button></div>
+</div></div>
+
+<!-- 도움말 -->
+<div class="modal" id="mHelp"><div class="sheet">
+  <h2>어떻게 하나요</h2>
+  <h3>목표</h3>
+  <p>타일 106개(1~13 × 4색 × 2세트 + 조커 2개). 각자 14개로 시작해서 <b>내 랙의 타일을 가장 먼저 모두 내려놓는</b> 사람이 이겨요.</p>
+  <h3>조합</h3>
+  <ul>
+    <li><b>그룹</b>: 같은 숫자, 서로 다른 색 3~4개 <span class="demo"><span class="tile c0">7</span><span class="tile c1">7</span><span class="tile c2">7</span></span></li>
+    <li><b>런</b>: 같은 색, 이어지는 숫자 3개 이상 <span class="demo"><span class="tile c3">4</span><span class="tile c3">5</span><span class="tile c3">6</span></span></li>
+    <li><b>조커</b> <span class="demo"><span class="tile joker"></span></span>는 어떤 타일 대신으로도 쓸 수 있어요. 조합 안의 조커는 그 자리에 맞는 타일로 바꿔 빼낼 수 있고, 빼낸 조커는 같은 턴에 꼭 다시 내야 해요.</li>
+  </ul>
+  <h3>첫 등록 (30점)</h3>
+  <p>처음 타일을 낼 때는 <b>내 타일만으로</b> 조합을 만들어 합이 <b>30점 이상</b>이어야 해요. 그 전에는 테이블 위 타일을 건드릴 수 없어요. 첫 등록은 <b>"턴 끝내기"를 눌러야 완료</b>되고, 그 다음 턴부터 테이블 타일을 자유롭게 옮기고 붙여도 돼요(첫 등록 턴에는 안 돼요). 단 턴을 끝낼 때 모든 조합이 올바르고, 테이블에 있던 타일이 랙으로 들어오지 않아야 해요.</p>
+  <h3>조작</h3>
+  <ul>
+    <li>타일을 <b>톡</b> 눌러 고르고(여러 개 가능), 테이블 조합 옆 <span class="kbd">+</span> 를 누르면 그 조합에 붙어요.</li>
+    <li>고른 타일로 <span class="kbd">새 조합</span> 을 누르면 새 조합이 생겨요. 테이블 위의 "새 조합 만들기" 칸을 눌러도 같아요.</li>
+    <li>테이블 타일도 톡 눌러 고른 뒤 다른 조합이나 새 조합으로 옮길 수 있어요(첫 등록 후).</li>
+    <li>조합이 올바르면 자동으로 순서가 정리되고, 틀리면 <b>빨간 테두리</b>가 떠요. 턴을 끝내려면 빨간 조합이 없어야 해요.</li>
+    <li>런 중간에 같은 숫자 타일을 한 장 붙이면 그 자리에서 <b>런이 둘로 나뉘어요</b> (예: 빨강 2~9에 5를 붙이면 2~5와 5~9). 양쪽이 3장 이상일 때만 돼요.</li>
+    <li><span class="kbd">랙으로</span>: 이번 턴에 내가 내려놓은 타일을 다시 가져와요. <span class="kbd">되돌리기</span>는 한 단계, <span class="kbd">처음으로</span>는 턴 시작 상태로.</li>
+    <li>낼 게 없으면 <span class="kbd">타일 뽑기</span>. 타일을 1개 뽑고 턴이 넘어가요.</li>
+  </ul>
+  <h3>끝나는 법과 점수</h3>
+  <p>누가 타일을 다 내면 끝. 남은 사람은 랙의 숫자 합(조커 30)만큼 마이너스, 이긴 사람은 그 합계를 플러스로 받아요. 뽑을 타일이 없는데 모두가 낼 수 없으면 남은 타일 합이 가장 적은 사람이 이겨요.</p>
+  <div class="btns"><button class="btn-primary" id="btnCloseHelp">닫기</button></div>
+</div></div>
+
+<!-- 결과 -->
+<div class="modal" id="mResult"><div class="sheet">
+  <h2 id="resultTitle">게임 끝</h2>
+  <div id="resultBody"></div>
+  <div class="btns"><button class="btn-primary" id="btnAgain">다시 하기</button><button id="btnCloseResult">테이블 보기</button></div>
+</div></div>
+
+<script>
+/* ---------- 기본 데이터 ---------- */
+const COLORS=['빨강','파랑','검정','주황'];
+const BOT_POOL=[{name:'토리',em:'🐰'},{name:'모찌',em:'🐻'},{name:'보리',em:'🐱'}];
+const T={}; // 타일 사전 id -> {id,c,n,j}
+(function(){let id=0;for(let copy=0;copy<2;copy++)for(let c=0;c<4;c++)for(let n=1;n<=13;n++){T[id]={id,c,n,j:false};id++;}
+  T[id]={id,c:-1,n:0,j:true};id++;T[id]={id,c:-1,n:0,j:true};})();
+const ALL_IDS=Object.keys(T).map(Number);
+const tileVal=id=>T[id].j?30:T[id].n;
+
+const LS_S='rummi_settings', LS_G='rummi_game', LS_H='rummi_history';
+let S={name:'다솜',bots:2,diff:'normal',timer:0,big:0};
+try{Object.assign(S,JSON.parse(localStorage.getItem(LS_S)||'{}'));}catch(e){}
+let H=[]; try{H=JSON.parse(localStorage.getItem(LS_H)||'[]')||[];}catch(e){}
+let G=null; // 게임 상태
+let sel=new Set(); // 선택한 타일 id
+let timerId=null, timerLeft=0, aiTimer=null;
+
+function saveS(){try{localStorage.setItem(LS_S,JSON.stringify(S));}catch(e){}}
+function saveG(){try{localStorage.setItem(LS_G,JSON.stringify(G));}catch(e){}}
+function saveH(){try{localStorage.setItem(LS_H,JSON.stringify(H));}catch(e){}}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const k=Math.floor(Math.random()*(i+1));[a[i],a[k]]=[a[k],a[i]];}return a;}
+const clone=o=>JSON.parse(JSON.stringify(o));
+
+/* ---------- 조합 판정 ---------- */
+// 결과: {valid, kind, ids(정리된 순서), val{id:대표값}, sum}
+function analyzeSet(ids){
+  const n=ids.length, bad={valid:false,ids:ids.slice(),val:{},sum:0};
+  if(n<3) return bad;
+  const tiles=ids.map(i=>T[i]), jk=tiles.filter(t=>t.j), nm=tiles.filter(t=>!t.j);
+  if(!nm.length) return bad;
+  if(n<=4){ // 그룹
+    const num=nm[0].n;
+    if(nm.every(t=>t.n===num) && new Set(nm.map(t=>t.c)).size===nm.length){
+      const arr=nm.slice().sort((a,b)=>a.c-b.c).map(t=>t.id).concat(jk.map(t=>t.id));
+      const val={}; arr.forEach(id=>val[id]=num);
+      return {valid:true,kind:'group',ids:arr,val,sum:num*n};
+    }
+  }
+  if(n<=13){ // 런
+    const col=nm[0].c;
+    if(nm.every(t=>t.c===col) && new Set(nm.map(t=>t.n)).size===nm.length){
+      const nums=nm.map(t=>t.n), mn=Math.min(...nums), mx=Math.max(...nums);
+      const gaps=(mx-mn+1)-nm.length;
+      if(gaps<=jk.length){
+        const extra=jk.length-gaps; let start=mn; if(mx+extra>13) start-=(mx+extra-13);
+        const byN={}; nm.forEach(t=>byN[t.n]=t.id); const jq=jk.map(t=>t.id); const arr=[],val={}; let sum=0;
+        for(let x=start;x<start+n;x++){const id=byN[x]!==undefined?byN[x]:jq.shift(); arr.push(id); val[id]=x; sum+=x;}
+        return {valid:true,kind:'run',ids:arr,val,sum,color:col};
+      }
+    }
+  }
+  return bad;
+}
+
+// 조합 내부 순서를 항상 보기 좋게 유지: 올바르면 정리된 순서, 틀리면 색→숫자 순(조커 맨 뒤)
+function normalizeSet(s){
+  const a=analyzeSet(s);
+  if(a.valid){ s.splice(0,s.length,...a.ids); return; }
+  const sorted=s.slice().sort((x,y)=>{const p=T[x],q=T[y]; if(p.j!==q.j) return p.j?1:-1; const nm=s.filter(id=>!T[id].j); const sameColor=new Set(nm.map(id=>T[id].c)).size===1; return sameColor||nm.length<=1 ? (p.n-q.n||p.c-q.c) : (p.c-q.c||p.n-q.n);});
+  s.splice(0,s.length,...sorted);
+}
+function normalizeAll(){ for(const s of G.table) normalizeSet(s); }
+
+/* ---------- 컴퍼 두뇌: 손패로 만들 수 있는 최선의 조합 묶음 ---------- */
+// mode 'value': 점수 최대(첫 등록용), 'count': 타일 수 최대
+// prefer: 먼저 써야 하는 타일 id 목록(조커 회수, 훔쳐온 타일)
+const KEY=(c,n)=>c*13+(n-1);
+// 손에 있는 타일(cnt, J)로 만들 수 있는 모든 조합 패턴
+function genPatterns(cnt,J){
+  const pats=[];
+  for(let n=1;n<=13;n++){ // 그룹
+    const avail=[]; for(let c=0;c<4;c++) if(cnt[KEY(c,n)]>0) avail.push(c);
+    const m=avail.length;
+    for(let mask=1;mask<(1<<m);mask++){
+      const cs=[]; for(let i=0;i<m;i++) if(mask&(1<<i)) cs.push(avail[i]);
+      for(let j=0;j<=Math.min(J,4-cs.length);j++) if(cs.length+j>=3) pats.push({reqs:cs.map(c=>KEY(c,n)),j,value:(cs.length+j)*n,cnt:cs.length+j});
+    }
+  }
+  for(let c=0;c<4;c++) for(let start=1;start<=11;start++) for(let len=3;start+len-1<=13;len++){ // 런
+    const av=[]; for(let i=0;i<len;i++) av.push(cnt[KEY(c,start+i)]>0);
+    const sum=len*(2*start+len-1)/2;
+    const push=(jpos)=>{const reqs=[]; for(let i=0;i<len;i++){ if(jpos.includes(i)) continue; if(!av[i]) return; reqs.push(KEY(c,start+i)); } if(reqs.length) pats.push({reqs,j:jpos.length,value:sum,cnt:len});};
+    push([]);
+    if(J>=1) for(let i=0;i<len;i++) push([i]);
+    if(J>=2) for(let i=0;i<len;i++) for(let k=i+1;k<len;k++) push([i,k]);
+  }
+  return pats;
+}
+function solveHand(tileIds, mode, prefer){
+  const cnt=new Array(52).fill(0), byKey={}, jokerIds=[]; let J=0;
+  const pref=new Set(prefer||[]);
+  const ordered=tileIds.slice().sort((a,b)=>(pref.has(b)?1:0)-(pref.has(a)?1:0));
+  for(const id of ordered){const t=T[id]; if(t.j){J++;jokerIds.push(id);} else {const k=KEY(t.c,t.n); cnt[k]++; (byKey[k]||(byKey[k]=[])).push(id);}}
+  const pats=genPatterns(cnt,J);
+  const memo=new Map(); let nodes=0;
+  const better=(a,b)=>mode==='value' ? (a.value>b.value||(a.value===b.value&&a.cnt>b.cnt)) : (a.cnt>b.cnt||(a.cnt===b.cnt&&a.value>b.value));
+  function canTake(p){ if(p.j>J) return false; const need={}; for(const k of p.reqs){need[k]=(need[k]||0)+1; if(need[k]>cnt[k]) return false;} return true; }
+  function rec(i){
+    if(i>=pats.length) return {value:0,cnt:0,list:[]};
+    if(++nodes>400000) return {value:0,cnt:0,list:[]};
+    const key=i+'|'+cnt.join('')+'|'+J;
+    if(memo.has(key)) return memo.get(key);
+    let best=rec(i+1);
+    const p=pats[i];
+    if(canTake(p)){
+      for(const k of p.reqs) cnt[k]--; J-=p.j;
+      const r=rec(i);
+      const cand={value:r.value+p.value,cnt:r.cnt+p.cnt,list:r.list.concat([p])};
+      for(const k of p.reqs) cnt[k]++; J+=p.j;
+      if(better(cand,best)) best=cand;
+    }
+    memo.set(key,best); return best;
+  }
+  const res=rec(0);
+  // 패턴 -> 실제 타일 id
+  const sets=[]; let jokersUsed=0; const usedKeyCount={};
+  for(const p of res.list){
+    const ids=[]; for(const k of p.reqs){ids.push(byKey[k].shift()); usedKeyCount[k]=(usedKeyCount[k]||0)+1;} for(let x=0;x<p.j;x++){ids.push(jokerIds.shift()); jokersUsed++;}
+    sets.push(ids);
+  }
+  return {sets,value:res.value,cnt:res.cnt,jokersUsed,usedKeyCount};
+}
+// 테이블 전체 + 손패를 다시 배치: 테이블 타일은 전부 써야 하고, 손패는 최대한 많이 (어려움 난이도)
+// 결과 {full:true/false, sets, handUsed, usedIds}
+function solveTable(tableIds, handIds, budget){
+  const cnt=new Array(52).fill(0), tcnt=new Array(52).fill(0), byKey={}, jokerIds=[]; let J=0, tJ=0;
+  for(const id of tableIds){const t=T[id]; if(t.j){J++;tJ++;jokerIds.push(id);} else {const k=KEY(t.c,t.n); cnt[k]++; tcnt[k]++; (byKey[k]||(byKey[k]=[])).push(id);}}
+  for(const id of handIds){const t=T[id]; if(t.j){J++;jokerIds.push(id);} else {const k=KEY(t.c,t.n); cnt[k]++; (byKey[k]||(byKey[k]=[])).push(id);}}
+  const cnt0=cnt.slice(), J0=J;
+  const pats=genPatterns(cnt,J);
+  const memo=new Map(); let nodes=0; const LIMIT=budget||250000;
+  function canTake(p){ if(p.j>J) return false; const need={}; for(const k of p.reqs){need[k]=(need[k]||0)+1; if(need[k]>cnt[k]) return false;} return true; }
+  function gainOf(p){ // 테이블 타일을 쓰면 100점, 손패 타일은 1점
+    let g=0; const need={};
+    for(const k of p.reqs){ const used=cnt0[k]-cnt[k]+(need[k]||0); g+= used<tcnt[k]?100:1; need[k]=(need[k]||0)+1; }
+    for(let x=0;x<p.j;x++){ const usedJ=J0-J+x; g+= usedJ<tJ?100:1; }
+    return g;
+  }
+  function rec(i){
+    if(i>=pats.length) return {score:0,list:[]};
+    if(++nodes>LIMIT) return {score:0,list:[]};
+    const key=i+'|'+cnt.join('')+'|'+J;
+    if(memo.has(key)) return memo.get(key);
+    let best=null;
+    const p=pats[i];
+    if(canTake(p)){
+      const g=gainOf(p);
+      for(const k of p.reqs) cnt[k]--; J-=p.j;
+      const r=rec(i);
+      best={score:r.score+g,list:r.list.concat([p])};
+      for(const k of p.reqs) cnt[k]++; J+=p.j;
+    }
+    const s=rec(i+1);
+    if(!best||s.score>best.score) best=s;
+    memo.set(key,best); return best;
+  }
+  const res=rec(0);
+  const full=res.score>=100*tableIds.length;
+  const sets=[], usedIds=[];
+  for(const p of res.list){ const ids=[]; for(const k of p.reqs) ids.push(byKey[k].shift()); for(let x=0;x<p.j;x++) ids.push(jokerIds.shift()); sets.push(ids); usedIds.push(...ids); }
+  const handSet=new Set(handIds);
+  return {full,sets,handUsed:usedIds.filter(id=>handSet.has(id)).length,usedIds,nodes};
+}
+
+/* ---------- 게임 진행 ---------- */
+function newGame(){
+  stopTimer(); if(aiTimer){clearTimeout(aiTimer);aiTimer=null;}
+  const players=[{name:S.name||'나',em:'🙂',ai:false,rack:[],melded:false,st:''}];
+  for(let i=0;i<S.bots;i++) players.push({name:BOT_POOL[i].name,em:BOT_POOL[i].em,ai:true,rack:[],melded:false,st:''});
+  const pool=shuffle(ALL_IDS.slice());
+  for(let r=0;r<14;r++) for(const p of players) p.rack.push(pool.pop());
+  G={players,pool,table:[],turn:H.length%players.length,over:false,result:null,passes:0,newIds:[],diff:S.diff,human:null,started:Date.now()};
+  sel.clear();
+  G.players[0].rack=sortRack(G.players[0].rack,'color');
+  beginTurn();
+}
+function cur(){return G.players[G.turn];}
+function me(){return G.players[0];}
+function tableIds(){return G.table.flat();}
+
+function beginTurn(){
+  const p=cur();
+  if(!p.ai){
+    G.human={snapTable:clone(G.table),snapRack:p.rack.slice(),locked:tableIds(),undo:[]};
+    startTimer();
+  }
+  saveG(); render();
+  if(p.ai){ p.st='생각 중…'; render(); aiTimer=setTimeout(()=>aiTurn(p),900); }
+}
+
+function nextTurn(){
+  G.turn=(G.turn+1)%G.players.length;
+  if(checkGameOver()) return;
+  beginTurn();
+}
+
+function checkGameOver(){
+  const p=G.players;
+  let winner=p.findIndex(q=>q.rack.length===0);
+  let reason='';
+  if(winner<0 && G.pool.length===0 && G.passes>=p.length){
+    const sums=p.map(q=>q.rack.reduce((s,id)=>s+tileVal(id),0));
+    const mn=Math.min(...sums); winner=sums.indexOf(mn); reason='더 낼 수 있는 사람이 없어서, 남은 타일 합이 가장 적은 ';
+  }
+  if(winner<0) return false;
+  stopTimer();
+  const scores=p.map((q,i)=>i===winner?0:-q.rack.reduce((s,id)=>s+tileVal(id),0));
+  scores[winner]=-scores.reduce((s,v)=>s+v,0);
+  G.over=true; G.result={winner,scores,reason};
+  H.unshift({date:new Date().toISOString(),diff:G.diff,players:p.map((q,i)=>({name:q.name,em:q.em,ai:q.ai,score:scores[i],win:i===winner}))});
+  if(H.length>50) H.length=50; saveH(); saveG(); render(); showResult(); return true;
+}
+
+/* ---------- 사람 턴 조작 ---------- */
+function isMyTurn(){return G&&!G.over&&!cur().ai;}
+function pushUndo(){G.human.undo.push({table:clone(G.table),rack:me().rack.slice()}); if(G.human.undo.length>60) G.human.undo.shift();}
+function removeFromAll(id){
+  const r=me().rack; const i=r.indexOf(id); if(i>=0){r.splice(i,1);return;}
+  for(const s of G.table){const k=s.indexOf(id); if(k>=0){s.splice(k,1);return;}}
+}
+function cleanTable(){G.table=G.table.filter(s=>s.length>0);}
+function isLockedSet(s){const L=new Set(G.human.locked); return s.some(id=>L.has(id));}
+
+// 첫 등록 전, 이번 턴에 내 타일만으로 낸 조합의 점수
+function pendingMeldSum(){
+  const L=new Set(G.human.locked); let sum=0;
+  for(const s of G.table){ if(s.some(id=>L.has(id))) continue; const a=analyzeSet(s); if(a.valid) sum+=a.sum; }
+  return sum;
+}
+function meldBlockMsg(){
+  const sum=pendingMeldSum();
+  if(sum>=30) return `이번 턴에 낸 조합이 ${sum}점이에요. "턴 끝내기"를 누르면 첫 등록이 완료되고, 테이블 타일은 다음 턴부터 쓸 수 있어요`;
+  return `첫 등록(내 타일만으로 30점 이상)을 마친 다음 턴부터 테이블 타일을 쓸 수 있어요. 지금 낸 조합은 ${sum}점이에요`;
+}
+function onTileTap(id){
+  if(!isMyTurn()) return toast('아직 내 차례가 아니에요');
+  if(!me().melded && G.human.locked.includes(id)) return toast(meldBlockMsg(),'err');
+  if(sel.has(id)) sel.delete(id); else sel.add(id);
+  render();
+}
+function moveSelectedTo(targetSet){
+  if(!isMyTurn()) return;
+  if(!sel.size) return toast('먼저 타일을 톡 눌러 골라 주세요');
+  if(targetSet && !me().melded && isLockedSet(targetSet)) return toast(meldBlockMsg(),'err');
+  pushUndo();
+  const ids=[...sel];
+  let splitMsg='';
+  for(const id of ids){ if(targetSet && targetSet.includes(id)) continue; removeFromAll(id); }
+  if(targetSet){
+    // 런 중간에 같은 숫자 한 장을 넣으면 런을 둘로 나눈다 (양쪽 모두 3장 이상일 때)
+    const a=analyzeSet(targetSet);
+    const one=ids.length===1&&!targetSet.includes(ids[0])?T[ids[0]]:null;
+    if(one && a.valid && a.kind==='run' && !one.j && one.c===a.color){
+      const start=a.val[a.ids[0]], end=a.val[a.ids[a.ids.length-1]];
+      const left=a.ids.filter(x=>a.val[x]<=one.n), right=a.ids.filter(x=>a.val[x]>one.n);
+      if(one.n>start && one.n<end && left.length>=3 && right.length+1>=3){
+        targetSet.splice(0,targetSet.length,...left); G.table.push([one.id,...right]);
+        splitMsg=`${one.n} 자리에서 런을 둘로 나눴어요`;
+      }
+    }
+    if(!splitMsg) for(const id of ids) if(!targetSet.includes(id)) targetSet.push(id);
+  }
+  else G.table.push(ids);
+  cleanTable(); normalizeAll(); sel.clear(); saveG(); render();
+  if(splitMsg) toast(splitMsg);
+  if(!targetSet){const t=document.getElementById('table'); t.scrollTop=t.scrollHeight;}
+}
+function selectedToRack(){
+  if(!isMyTurn()) return;
+  if(!sel.size) return toast('먼저 가져올 타일을 골라 주세요');
+  const L=new Set(G.human.locked); const ok=[...sel].filter(id=>!L.has(id)&&!me().rack.includes(id));
+  const blocked=[...sel].filter(id=>L.has(id));
+  if(!ok.length){ sel.clear(); render(); return toast(blocked.length?'테이블에 있던 타일은 랙으로 가져올 수 없어요':'이미 랙에 있는 타일이에요','err'); }
+  pushUndo();
+  for(const id of ok){removeFromAll(id); me().rack.push(id);}
+  cleanTable(); normalizeAll(); sel.clear(); saveG(); render();
+  if(blocked.length) toast('테이블에 있던 타일은 남겨두고, 내가 낸 타일만 가져왔어요');
+}
+function undo(){
+  if(!isMyTurn()) return;
+  const u=G.human.undo.pop(); if(!u) return toast('되돌릴 게 없어요');
+  G.table=u.table; me().rack=u.rack; sel.clear(); saveG(); render();
+}
+function resetTurn(){
+  if(!isMyTurn()) return;
+  G.table=clone(G.human.snapTable); me().rack=G.human.snapRack.slice(); G.human.undo=[]; sel.clear(); saveG(); render();
+}
+function turnChanged(){
+  return JSON.stringify(G.table)!==JSON.stringify(G.human.snapTable) || me().rack.length!==G.human.snapRack.length;
+}
+function humanDraw(){
+  if(!isMyTurn()) return;
+  if(turnChanged() && !confirm('내려놓은 타일을 모두 되돌리고 타일을 뽑을까요?')) return;
+  resetTurn(); stopTimer();
+  const p=me();
+  if(G.pool.length){ p.rack.push(G.pool.pop()); G.passes=0; toast('타일 1개를 뽑았어요'); }
+  else { G.passes++; toast('뽑을 타일이 없어서 이번 턴은 넘겨요'); }
+  G.newIds=[]; G.human=null; saveG(); nextTurn();
+}
+function humanEnd(){
+  if(!isMyTurn()) return;
+  const p=me();
+  const bad=G.table.filter(s=>!analyzeSet(s).valid);
+  if(bad.length) return toast(`올바르지 않은 조합이 ${bad.length}개 있어요(빨간 테두리). 고치거나 되돌려 주세요`,'err');
+  const onTable=new Set(tableIds());
+  if(G.human.locked.some(id=>!onTable.has(id))) return toast('테이블에 있던 타일이 사라졌어요. 되돌려 주세요','err');
+  const played=G.human.snapRack.filter(id=>!p.rack.includes(id));
+  if(!played.length) return toast('낼 타일이 없으면 "타일 뽑기"를 눌러 주세요');
+  if(!p.melded){
+    const L=new Set(G.human.locked);
+    let sum=0; for(const s of G.table){ if(s.some(id=>L.has(id))) continue; sum+=analyzeSet(s).sum; }
+    if(sum<30) return toast(`첫 등록은 내 타일만으로 만든 조합이 30점 이상이어야 해요. 지금은 ${sum}점이에요. 조합을 더 내거나 "타일 뽑기"를 눌러 주세요`,'err');
+    p.melded=true; toast(`첫 등록 ${sum}점! 다음 턴부터 테이블 타일을 자유롭게 쓸 수 있어요`);
+  } else toast(`타일 ${played.length}개를 냈어요`);
+  stopTimer(); G.passes=0; G.newIds=[]; G.human=null; sel.clear(); saveG(); nextTurn();
+}
+function sortRack(r,how){
+  const arr=r.slice();
+  arr.sort((a,b)=>{const x=T[a],y=T[b]; if(x.j!==y.j) return x.j?1:-1; if(how==='color') return x.c-y.c||x.n-y.n; return x.n-y.n||x.c-y.c;});
+  return arr;
+}
+let sortMode='color';
+function toggleSort(){ if(!G||G.over) return; sortMode=sortMode==='color'?'number':'color'; me().rack=sortRack(me().rack,sortMode);
+  if(G.human){ G.human.snapRack=sortRack(G.human.snapRack,sortMode); G.human.undo.forEach(u=>u.rack=sortRack(u.rack,sortMode)); }
+  saveG(); render(); toast(sortMode==='color'?'색깔별로 정렬했어요':'숫자별로 정렬했어요'); }
+
+/* ---------- 타이머 ---------- */
+function startTimer(){
+  stopTimer(); const el=document.getElementById('timer');
+  if(!S.timer){el.hidden=true;return;}
+  timerLeft=S.timer; el.hidden=false; el.classList.remove('hot'); renderTimer();
+  timerId=setInterval(()=>{ timerLeft--; renderTimer(); if(timerLeft<=10) el.classList.add('hot'); if(timerLeft<=0){ stopTimer(); if(isMyTurn()){ resetTurn(); toast('시간이 다 되어 타일을 뽑고 턴을 넘겨요','err'); const p=me(); if(G.pool.length){p.rack.push(G.pool.pop());G.passes=0;} else G.passes++; G.newIds=[]; G.human=null; saveG(); nextTurn(); } } },1000);
+}
+function stopTimer(){ if(timerId){clearInterval(timerId);timerId=null;} const el=document.getElementById('timer'); if(el) el.hidden=true; }
+function renderTimer(){ const el=document.getElementById('timer'); el.textContent=Math.floor(timerLeft/60)+':'+String(timerLeft%60).padStart(2,'0'); }
+
+/* ---------- 컴퍼 턴 ---------- */
+function aiTurn(p){
+  aiTimer=null; if(!G||G.over) return;
+  const snapTable=clone(G.table), snapRack=p.rack.slice(), meldedBefore=p.melded;
+  let playedCount=0, desc='';
+  try{
+    playedCount=aiPlay(p);
+    if(G.table.some(s=>!analyzeSet(s).valid)) throw new Error('invalid table after ai');
+    normalizeAll();
+  }catch(e){ console.error(e); G.table=snapTable; p.rack=snapRack.slice(); p.melded=meldedBefore; playedCount=0; }
+  if(playedCount>0){
+    const played=snapRack.filter(id=>!p.rack.includes(id));
+    G.newIds=(G.newIds||[]).concat(played);
+    desc= (!meldedBefore && p.melded) ? `첫 등록! 타일 ${played.length}개` : `타일 ${played.length}개 냈어요`;
+    G.passes=0;
+  } else {
+    if(G.pool.length){ p.rack.push(G.pool.pop()); drew=true; desc='타일을 뽑았어요'; G.passes=0; }
+    else { desc='낼 게 없어 넘겨요'; G.passes++; }
+  }
+  p.st=desc; saveG(); render();
+  if(p.rack.length===0){ setTimeout(()=>{ if(checkGameOver()) return; },600); return; }
+  aiTimer=setTimeout(()=>nextTurn(),1100);
+}
+function aiPlay(p){
+  const rackBefore=p.rack.length;
+  if(!p.melded){
+    const sol=solveHand(p.rack,'value');
+    if(sol.value>=30){ for(const s of sol.sets){ G.table.push(s); for(const id of s) p.rack.splice(p.rack.indexOf(id),1); } p.melded=true; }
+    return rackBefore-p.rack.length;
+  }
+  const diff=G.diff||'normal';
+  const take=(id)=>{p.rack.splice(p.rack.indexOf(id),1);};
+  const playSets=(sets)=>{ for(const s of sets){ G.table.push(s); for(const id of s) take(id); } };
+  for(let iter=0;iter<60;iter++){
+    if(!p.rack.length) break;
+    let moved=false;
+    // 1) 손패만으로 조합
+    const sol=solveHand(p.rack,'count');
+    if(sol.cnt>0){ playSets(sol.sets); moved=true; continue; }
+    // 2) 기존 조합에 한 장 붙이기
+    outer: for(const s of G.table){ for(const id of p.rack){ if(analyzeSet(s.concat([id])).valid){ s.push(id); take(id); moved=true; break outer; } } }
+    if(moved) continue;
+    if(diff==='easy') break;
+    // 3) 조커 회수: 조커 자리에 맞는 타일을 넣고, 조커로 새 조합을 만들 수 있을 때만
+    outer2: for(const s of G.table){
+      for(const jid of s){ if(!T[jid].j) continue;
+        for(const id of p.rack){
+          const s2=s.filter(x=>x!==jid).concat([id]); if(!analyzeSet(s2).valid) continue;
+          const hyp=p.rack.filter(x=>x!==id).concat([jid]);
+          const sol2=solveHand(hyp,'count',[jid]);
+          if(sol2.jokersUsed>=1 && sol2.sets.some(st=>st.includes(jid))){
+            s.splice(s.indexOf(jid),1); s.push(id); take(id); p.rack.push(jid);
+            playSets(sol2.sets); moved=true; break outer2;
+          }
+        }
+      }
+    }
+    if(moved) continue;
+    // 4) 조합에서 한 장 빌려와 새 조합 만들기 (런 끝 타일: 4장 이상, 그룹 4장짜리의 한 장)
+    outer3: for(const s of G.table){
+      const a=analyzeSet(s); if(!a.valid) continue;
+      const cands = a.kind==='run' ? (s.length>=4 ? [a.ids[0],a.ids[a.ids.length-1]] : []) : (s.length===4 ? a.ids.slice() : []);
+      for(const cid of cands){
+        if(T[cid].j) continue;
+        const hyp=p.rack.concat([cid]);
+        const sol3=solveHand(hyp,'count',[cid]);
+        if(sol3.cnt>=2 && sol3.sets.some(st=>st.includes(cid))){
+          s.splice(s.indexOf(cid),1); p.rack.push(cid); playSets(sol3.sets); moved=true; break outer3;
+        }
+      }
+    }
+    if(moved) continue;
+    // 5) 긴 런을 쪼개서 한 장 끼우기 (6장 이상)
+    outer4: for(const s of G.table){
+      const a=analyzeSet(s); if(!a.valid||a.kind!=='run'||s.length<6) continue;
+      const start=a.val[a.ids[0]], end=a.val[a.ids[a.ids.length-1]];
+      for(const id of p.rack){ const t=T[id]; if(t.j||t.c!==a.color) continue; if(t.n<start+2||t.n>end-2) continue;
+        const left=a.ids.filter(x=>a.val[x]<=t.n), right=a.ids.filter(x=>a.val[x]>t.n);
+        right.unshift(id); take(id);
+        s.length=0; s.push(...left); G.table.push(right); moved=true; break outer4;
+      }
+    }
+    if(moved) continue;
+    if(diff!=='hard') break;
+    // 6) 어려움: 조합 하나(또는 둘)를 통째로 풀어서 내 타일과 다시 섞기
+    const n=G.table.length; let bestMove=null;
+    const tryCombo=(idxs)=>{
+      const pulled=idxs.flatMap(i=>G.table[i]); if(pulled.length>10) return;
+      const r=solveTable(pulled,p.rack,20000);
+      if(r.full && r.handUsed>=1 && (!bestMove||r.handUsed>bestMove.handUsed)) bestMove={idxs,r};
+    };
+    for(let i=0;i<n;i++) tryCombo([i]);
+    if(!bestMove) for(let i=0;i<n;i++) for(let k=i+1;k<n;k++) tryCombo([i,k]);
+    if(bestMove){
+      const used=new Set(bestMove.r.usedIds); const drop=new Set(bestMove.idxs);
+      G.table=G.table.filter((s,i)=>!drop.has(i)).concat(bestMove.r.sets);
+      p.rack=p.rack.filter(id=>!used.has(id)); moved=true;
+    }
+    if(!moved) break;
+  }
+  return rackBefore-p.rack.length;
+}
+
+/* ---------- 렌더 ---------- */
+function render(){
+  if(!G) return;
+  const p=me();
+  document.getElementById('poolN').textContent=G.pool.length;
+  document.getElementById('meName').textContent=`${p.em} ${p.name}`;
+  document.getElementById('meCnt').textContent=`타일 ${p.rack.length}개`;
+  document.getElementById('meMeld').innerHTML=p.melded?'<span class="badge" style="background:#F2B134;color:#2B2208;font-size:10px;font-weight:800;border-radius:6px;padding:1px 5px">등록 완료</span>':'<span style="font-size:11.5px;opacity:.9">첫 등록 30점 필요</span>';
+  const tag=document.getElementById('turnTag');
+  if(G.over){tag.textContent='게임 끝';tag.className='turnTag wait';}
+  else if(isMyTurn()){tag.textContent='내 차례';tag.className='turnTag';}
+  else {tag.textContent=`${cur().name} 차례`;tag.className='turnTag wait';}
+  // 상대
+  const opps=document.getElementById('opps'); opps.innerHTML='';
+  G.players.forEach((q,i)=>{ if(!q.ai) return;
+    const d=document.createElement('div'); d.className='opp'+(G.turn===i&&!G.over?' turn':'');
+    d.innerHTML=`<div class="nm"><span class="em">${q.em}</span>${q.name}${q.melded?'<span class="badge">등록</span>':''}</div><div class="cnt">타일 ${q.rack.length}개</div><div class="st">${q.st||''}</div>`;
+    opps.appendChild(d);
+  });
+  // 테이블
+  const tb=document.getElementById('table'); tb.innerHTML=''; tb.classList.toggle('selecting',sel.size>0&&isMyTurn());
+  const newSet=new Set(G.newIds||[]);
+  if(!G.table.length){const e=document.createElement('div');e.className='empty';e.textContent=isMyTurn()?'아직 테이블이 비었어요. 랙에서 타일을 골라 "새 조합"을 눌러 보세요':'아직 테이블이 비었어요';tb.appendChild(e);}
+  normalizeAll();
+  for(const s of G.table){
+    const a=analyzeSet(s); const d=document.createElement('div'); d.className='set'+(a.valid?'':' bad');
+    for(const id of s){ d.appendChild(tileEl(id,newSet.has(id))); }
+    if(sel.size&&isMyTurn()&&!(a.valid&&s.length>=13)&&(me().melded||!isLockedSet(s))){ const add=document.createElement('div'); add.className='add'; add.textContent='+'; add.title='고른 타일을 이 조합에 붙이기'; add.addEventListener('click',ev=>{ev.stopPropagation();moveSelectedTo(s);}); d.appendChild(add); }
+    tb.appendChild(d);
+  }
+  const nz=document.createElement('div'); nz.id='newSetZone'; nz.textContent='+ 고른 타일로 새 조합 만들기'; nz.addEventListener('click',()=>moveSelectedTo(null)); tb.appendChild(nz);
+  // 랙
+  const rk=document.getElementById('rack'); rk.innerHTML='';
+  for(const id of p.rack) rk.appendChild(tileEl(id,false));
+  // 버튼
+  const my=isMyTurn();
+  ['btnSort','btnToRack','btnNewSet','btnUndo','btnReset','btnDraw','btnEnd'].forEach(b=>document.getElementById(b).disabled=!my);
+  document.getElementById('btnSort').disabled=!G||G.over;
+  document.getElementById('btnUndo').disabled=!my||!G.human||!G.human.undo.length;
+  document.getElementById('btnReset').disabled=!my||!G.human||!G.human.undo.length;
+  document.getElementById('btnDraw').textContent=G.pool.length?'타일 뽑기':'턴 넘기기';
+  document.documentElement.setAttribute('data-big',S.big?'1':'0');
+}
+function tileEl(id,isNew){
+  const t=T[id]; const d=document.createElement('div');
+  d.className='tile '+(t.j?'joker':'c'+t.c)+(sel.has(id)?' sel':'')+(isNew?' new':'');
+  if(!t.j) d.textContent=t.n;
+  d.addEventListener('click',ev=>{ev.stopPropagation();onTileTap(id);});
+  return d;
+}
+let toastT=null;
+function toast(msg,kind){ const el=document.getElementById('toast'); el.textContent=msg; el.className='show'+(kind==='err'?' err':''); clearTimeout(toastT); toastT=setTimeout(()=>el.className='',kind==='err'?3000:2200); }
+
+/* ---------- 결과·기록·설정 ---------- */
+function showResult(){
+  const r=G.result; const w=G.players[r.winner];
+  document.getElementById('resultTitle').textContent= r.winner===0 ? '🎉 이겼어요!' : `${w.em} ${w.name} 승리`;
+  let html= r.reason ? `<p>${r.reason}<b>${w.name}</b>이(가) 이겼어요.</p>` : (r.winner===0?'<p>타일을 모두 내려놓았어요!</p>':`<p>${w.name}이(가) 타일을 모두 내려놓았어요.</p>`);
+  G.players.forEach((q,i)=>{ const sum=q.rack.reduce((s,id)=>s+tileVal(id),0); html+=`<div class="result${i===r.winner?' win':''}"><span class="em">${q.em}</span><span>${q.name}${i===r.winner?' 👑':''}<br><span style="font-size:12px;color:var(--muted)">남은 타일 ${q.rack.length}개 (${sum}점)</span></span><span class="sc">${r.scores[i]>0?'+':''}${r.scores[i]}</span></div>`; });
+  document.getElementById('resultBody').innerHTML=html;
+  document.getElementById('mResult').classList.add('show');
+}
+function renderStats(){
+  const mine=H.map(h=>h.players[0]); const games=H.length, wins=mine.filter(p=>p.win).length;
+  const total=mine.reduce((s,p)=>s+p.score,0);
+  let html=`<div class="result"><span class="em">🏆</span><span>${games}게임 중 <b>${wins}승</b>${games?` (${Math.round(wins/games*100)}%)`:''}</span><span class="sc">${total>0?'+':''}${total}점</span></div>`;
+  const d={easy:'쉬움',normal:'보통',hard:'어려움'};
+  if(!games) html+='<p style="color:var(--muted)">아직 끝난 게임이 없어요.</p>';
+  for(const h of H){ const dt=new Date(h.date); const w=h.players.find(p=>p.win); html+=`<div class="hist">${dt.getMonth()+1}/${dt.getDate()} ${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')} · ${d[h.diff]||''} · ${h.players.length}명 — <b>${w.em} ${w.name} 승</b> · ${h.players.map(p=>`${p.name} ${p.score>0?'+':''}${p.score}`).join(', ')}</div>`; }
+  document.getElementById('statsBody').innerHTML=html;
+}
+function renderSettings(){
+  document.getElementById('setName').value=S.name;
+  const seg=(id,v)=>document.querySelectorAll('#'+id+' button').forEach(b=>b.classList.toggle('on',b.dataset.v==String(v)));
+  seg('setBots',S.bots); seg('setDiff',S.diff); seg('setTimer',S.timer); seg('setBig',S.big);
+}
+function bindSeg(id,fn){ document.querySelectorAll('#'+id+' button').forEach(b=>b.addEventListener('click',()=>{fn(b.dataset.v); saveS(); renderSettings(); render();})); }
+
+/* ---------- 이벤트 ---------- */
+document.getElementById('btnSort').addEventListener('click',toggleSort);
+document.getElementById('btnToRack').addEventListener('click',selectedToRack);
+document.getElementById('btnNewSet').addEventListener('click',()=>moveSelectedTo(null));
+document.getElementById('btnUndo').addEventListener('click',undo);
+document.getElementById('btnReset').addEventListener('click',resetTurn);
+document.getElementById('btnDraw').addEventListener('click',humanDraw);
+document.getElementById('btnEnd').addEventListener('click',humanEnd);
+document.getElementById('rack').addEventListener('click',()=>{ if(sel.size && [...sel].some(id=>!me().rack.includes(id))) selectedToRack(); });
+document.getElementById('btnSettings').addEventListener('click',()=>{renderSettings();document.getElementById('mSettings').classList.add('show');});
+document.getElementById('btnCloseSettings').addEventListener('click',()=>document.getElementById('mSettings').classList.remove('show'));
+document.getElementById('btnStats').addEventListener('click',()=>{renderStats();document.getElementById('mStats').classList.add('show');});
+document.getElementById('btnCloseStats').addEventListener('click',()=>document.getElementById('mStats').classList.remove('show'));
+document.getElementById('btnHelp').addEventListener('click',()=>document.getElementById('mHelp').classList.add('show'));
+document.getElementById('btnCloseHelp').addEventListener('click',()=>document.getElementById('mHelp').classList.remove('show'));
+document.getElementById('btnCloseResult').addEventListener('click',()=>document.getElementById('mResult').classList.remove('show'));
+document.getElementById('btnAgain').addEventListener('click',()=>{document.getElementById('mResult').classList.remove('show');newGame();});
+document.getElementById('btnClearHist').addEventListener('click',()=>{ if(confirm('기록을 모두 지울까요?')){H=[];saveH();renderStats();} });
+document.getElementById('btnNewGame').addEventListener('click',()=>{ if(G&&!G.over&&!confirm('진행 중인 게임을 끝내고 새로 시작할까요?')) return; document.getElementById('mSettings').classList.remove('show'); newGame(); toast('새 게임! '+(G.turn===0?'내가 먼저 시작해요':cur().name+'부터 시작해요')); });
+document.getElementById('setName').addEventListener('change',e=>{S.name=e.target.value.trim()||'나';saveS(); if(G) {me().name=S.name; saveG();} render();});
+bindSeg('setBots',v=>S.bots=+v); bindSeg('setDiff',v=>S.diff=v); bindSeg('setTimer',v=>{S.timer=+v; if(isMyTurn()) startTimer();}); bindSeg('setBig',v=>S.big=+v);
+document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{ if(e.target===m && m.id!=='mResult') m.classList.remove('show'); }));
+
+/* ---------- 시작 ---------- */
+(function init(){
+  try{ const g=JSON.parse(localStorage.getItem(LS_G)||'null'); if(g&&g.players&&g.table) G=g; }catch(e){}
+  if(G && !G.over){
+    G.players.forEach(q=>{ if(q.ai && q.st==='생각 중…') q.st=''; });
+    if(G.human===null || cur().ai){ G.human=null; if(cur().ai){ render(); cur().st='생각 중…'; aiTimer=setTimeout(()=>aiTurn(cur()),900); } else beginTurn(); }
+    else { render(); startTimer(); }
+    toast('이어서 해요');
+  } else if(G && G.over){ render(); }
+  else { newGame(); }
+  if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
+})();
+</script>
+</body>
+</html>
